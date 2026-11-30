@@ -73,18 +73,24 @@
   </div>
 
   <script>
-    const FIREBASE_URL = "https://firebaseio.com";
+    const FIREBASE_URL = "https://estacionamneto-80ec7-default-rtdb.firebaseio.com/Estacionamento.json";
 
     async function atualizarDados() {
       try {
-        const resposta = await fetch(FIREBASE_URL);
+        const resposta = await fetch(FIREBASE_URL, { cache: "no-store" });
+        if (!resposta.ok) {
+          throw new Error("HTTP " + resposta.status);
+        }
+
         const dados = await resposta.json();
+        if (!dados) {
+          document.getElementById("atualizacao").textContent = "Banco vazio (null).";
+          return;
+        }
 
-        if (!dados) return;
-
-        document.getElementById("contagem").textContent = dados.Contagem;
-        document.getElementById("vagasLivres").textContent = dados.VagasLivres;
-        document.getElementById("totalVagas").textContent = dados.TotalVagas;
+        document.getElementById("contagem").textContent = dados.Contagem ?? "-";
+        document.getElementById("vagasLivres").textContent = dados.VagasLivres ?? "-";
+        document.getElementById("totalVagas").textContent = dados.TotalVagas ?? "-";
 
         const elLotado = document.getElementById("lotado");
         elLotado.textContent = dados.Lotado ? "true" : "false";
@@ -93,7 +99,7 @@
         const agora = new Date().toLocaleTimeString("pt-BR");
         document.getElementById("atualizacao").textContent = `Atualizado às ${agora}`;
       } catch (erro) {
-        document.getElementById("atualizacao").textContent = "Erro ao conectar com o Firebase.";
+        document.getElementById("atualizacao").textContent = "Erro: " + erro.message;
       }
     }
 
@@ -102,4 +108,3 @@
   </script>
 </body>
 </html>
-
