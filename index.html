@@ -1,77 +1,104 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Contador de Carros - ESP32</title>
-    <style>
-        body { font-family: Arial, sans-serif; background: #1e1e2f; color: #fff; text-align: center; padding: 20px; }
-        .card { background: #2a2a40; max-width: 400px; margin: 20px auto; padding: 20px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
-        button { padding: 12px 25px; font-size: 16px; border: none; border-radius: 5px; cursor: pointer; margin: 5px; font-weight: bold; }
-        .btn-on { background: #28a745; color: white; }
-        .btn-off { background: #dc3545; color: white; }
-        .btn-reset { background: #6c757d; color: white; font-size: 14px; margin-top: 10px; }
-        .numero { font-size: 36px; font-weight: bold; color: #00d4ff; }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Estacionamento SENAI</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #121212;
+      color: #ffffff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 16px;
+    }
+    .card {
+      background: #1e1e1e;
+      border-radius: 16px;
+      padding: 24px;
+      width: 100%;
+      max-width: 380px;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    h1 { font-size: 1.4rem; margin-bottom: 20px; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .box {
+      background: #2a2a2a;
+      padding: 16px;
+      border-radius: 12px;
+    }
+    .numero { font-size: 2rem; font-weight: bold; margin: 6px 0; }
+    .label { font-size: 0.85rem; color: #bbbbbb; }
+    .true-txt { color: #ef5350; }
+    .false-txt { color: #66bb6a; }
+    .rodape { margin-top: 18px; font-size: 0.75rem; color: #888; }
+  </style>
 </head>
 <body>
+  <div class="card">
+    <h1>Estacionamento SENAI</h1>
 
-    <h1>Painel do Estacionamento</h1>
+    <div class="grid">
+      <div class="box">
+        <div class="label">Contagem dos Carros</div>
+        <div id="contagem" class="numero">-</div>
+      </div>
 
-    <div class="card">
-        <h2>Controle do LED</h2>
-        <p>Status atual: <strong id="statusLed">Carregando...</strong></p>
-        <button class="btn-on" onclick="mudarLed(1)">LIGAR LED</button>
-        <button class="btn-off" onclick="mudarLed(0)">DESLIGAR LED</button>
+      <div class="box">
+        <div class="label">Vagas Livres</div>
+        <div id="vagasLivres" class="numero">-</div>
+      </div>
+
+      <div class="box">
+        <div class="label">Total de Vagas</div>
+        <div id="totalVagas" class="numero">-</div>
+      </div>
+
+      <div class="box">
+        <div class="label">Lotado</div>
+        <div id="lotado" class="numero">-</div>
+      </div>
     </div>
 
-    <div class="card">
-        <h2>Movimentação de Carros</h2>
-        <p>Entradas: <span class="numero" id="entradas">0</span></p>
-        <p>Saídas: <span class="numero" id="saidas">0</span></p>
-        <p>No Estacionamento: <span class="numero" id="vagas">0</span></p>
-        <button class="btn-reset" onclick="zerarContagem()">Zerar Contagem</button>
-    </div>
+    <div class="rodape" id="atualizacao">Aguardando dados do Firebase...</div>
+  </div>
 
-    <script type="module">
-        import { initializeApp } from "https://gstatic.com";
-        import { getDatabase, ref, set, onValue } from "https://gstatic.com";
+  <script>
+    const FIREBASE_URL = "https://firebaseio.com";
 
-        const firebaseConfig = {
-            apiKey: "AIzaSyAQyxNvaSAhXW_v2hRaI1Eyb-6HabCWWKQ",
-            databaseURL: "https://firebaseio.com",
-            projectId: "contador-de-carro"
-        };
+    async function atualizarDados() {
+      try {
+        const resposta = await fetch(FIREBASE_URL);
+        const dados = await resposta.json();
 
-        const app = initializeApp(firebaseConfig);
-        const db = getDatabase(app);
+        if (!dados) return;
 
-        window.mudarLed = function(estado) {
-            set(ref(db, 'estacionamento/led'), estado);
-        };
+        document.getElementById("contagem").textContent = dados.Contagem;
+        document.getElementById("vagasLivres").textContent = dados.VagasLivres;
+        document.getElementById("totalVagas").textContent = dados.TotalVagas;
 
-        window.zerarContagem = function() {
-            set(ref(db, 'estacionamento/entradas'), 0);
-            set(ref(db, 'estacionamento/saidas'), 0);
-        };
+        const elLotado = document.getElementById("lotado");
+        elLotado.textContent = dados.Lotado ? "true" : "false";
+        elLotado.className = dados.Lotado ? "numero true-txt" : "numero false-txt";
 
-        onValue(ref(db, 'estacionamento/led'), (snapshot) => {
-            const val = snapshot.val();
-            document.getElementById('statusLed').innerText = val === 1 ? "LIGADO" : "DESLIGADO";
-        });
+        const agora = new Date().toLocaleTimeString("pt-BR");
+        document.getElementById("atualizacao").textContent = `Atualizado às ${agora}`;
+      } catch (erro) {
+        document.getElementById("atualizacao").textContent = "Erro ao conectar com o Firebase.";
+      }
+    }
 
-        onValue(ref(db, 'estacionamento'), (snapshot) => {
-            const dados = snapshot.val();
-            if (dados) {
-                const ent = dados.entradas || 0;
-                const sai = dados.saidas || 0;
-                document.getElementById('entradas').innerText = ent;
-                document.getElementById('saidas').innerText = sai;
-                document.getElementById('vagas').innerText = ent - sai;
-            }
-        });
-    </script>
+    atualizarDados();
+    setInterval(atualizarDados, 2000);
+  </script>
 </body>
 </html>
-
-  
